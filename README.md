@@ -20,8 +20,8 @@ This project provides a modern, ad-supported PDF editing service that:
 - **Framer Motion** - Smooth animations and transitions
 - **Zustand** - Lightweight state management
 - **i18next** - Internationalization (English, Spanish, French)
-- **PDF.js** - PDF rendering in the browser
-- **pdf-lib** - PDF manipulation and editing
+- **PDF.js** - PDF rendering in the browser with proper coordinate transformation
+- **Vite** - Fast build tool and dev server
 
 ### Backend
 - **Node.js + Express** - RESTful API server
@@ -34,10 +34,17 @@ This project provides a modern, ad-supported PDF editing service that:
 ### Key Components
 
 1. **Ad Modal** - 5-second countdown with non-intrusive ad display
-2. **PDF Viewer** - Interactive PDF rendering with page navigation
+2. **PDF Viewer** - Interactive PDF rendering with page navigation and zoom controls
 3. **Toolbar** - Tools for text, drawing, highlighting, and signatures
-4. **Editor** - Full-featured PDF editing workspace
-5. **Download** - Export edited PDFs instantly
+4. **Editor** - Full-featured PDF editing workspace with coordinate system
+5. **Download** - Export edited PDFs instantly with annotations burned in
+
+### Technical Features
+
+- **PDF Coordinate System** - Uses PDF.js transform matrices for accurate coordinate conversion between CSS pixels and PDF points, ensuring annotations are zoom-independent
+- **Non-destructive Editing** - Annotations are stored in PDF coordinate space and properly converted during export
+- **Zoom Support** - Annotations remain accurate across all zoom levels (0.5x - 3x)
+- **Undo/Redo** - Full history support for annotation operations
 
 ## Getting Started
 
@@ -118,10 +125,10 @@ docker-compose up --build
 Free_PDF_Editor/
 ├── frontend/                 # React frontend application
 │   ├── src/
-│   │   ├── components/       # React components
-│   │   ├── pages/           # Page components
+│   │   ├── components/       # React components (PDFViewer, Toolbar, AdModal)
+│   │   ├── pages/           # Page components (HomePage, EditorPage)
 │   │   ├── store/           # Zustand state management
-│   │   ├── utils/           # Utility functions
+│   │   ├── utils/           # Utility functions (coordinate conversion, API)
 │   │   ├── i18n/            # Internationalization config
 │   │   └── types/           # TypeScript types
 │   ├── public/              # Static assets
@@ -129,14 +136,15 @@ Free_PDF_Editor/
 ├── backend/                 # Node.js backend server
 │   ├── src/
 │   │   ├── controllers/     # Route controllers
-│   │   ├── services/        # Business logic
+│   │   ├── services/        # Business logic (PDF processing)
 │   │   ├── routes/          # API routes
-│   │   ├── middleware/      # Express middleware
-│   │   └── utils/           # Helper functions
+│   │   └── utils/           # Helper functions (logger, file utils)
 │   ├── dist/                # Compiled TypeScript
 │   └── package.json
 ├── Dockerfile               # Docker container config
 ├── docker-compose.yml      # Docker Compose configuration
+├── setup.sh                # Setup script for dependencies
+├── QUICKSTART.md           # Quick start guide
 └── package.json            # Root package.json
 ```
 
@@ -147,9 +155,25 @@ Process a PDF with annotations and return the edited version.
 
 **Request:**
 - `file`: PDF file (multipart/form-data)
-- `annotations`: JSON array of annotations
+- `annotations`: JSON array of annotations (with PDF coordinate points)
 
-**Response:** Edited PDF file
+**Response:** Edited PDF file with annotations burned in
+
+**Annotation Format:**
+```typescript
+{
+  id: string;
+  type: 'text' | 'drawing' | 'highlight' | 'signature';
+  x: number;              // PDF points (not pixels)
+  y: number;              // PDF points (not pixels)
+  width?: number;        // PDF points
+  height?: number;        // PDF points
+  content?: string;       // For text annotations
+  data?: string;          // For drawing paths or signature images
+  color?: string;         // Hex color string
+  pageNumber: number;     // 1-indexed page number
+}
+```
 
 ### POST `/api/pdf/compress`
 Compress a PDF to reduce file size.
@@ -220,14 +244,17 @@ MIT License - feel free to use this project for personal or commercial purposes.
 
 ## Roadmap
 
-- [ ] Advanced PDF annotation tools
+- [x] Basic PDF annotation tools (text, drawing, highlight, signature)
+- [x] Proper PDF coordinate system with zoom support
+- [x] Undo/redo history
+- [ ] Advanced PDF annotation tools (sticky notes, arrows)
 - [ ] Drag-and-drop page reordering
 - [ ] OCR text extraction
 - [ ] PDF encryption/decryption
 - [ ] Batch processing
 - [ ] Cloud storage integration
 - [ ] Mobile responsive optimization
-- [ ] Undo/redo history improvement
+- [ ] Font embedding for custom text fonts
 - [ ] Collaborative editing features
 
 ## Support
