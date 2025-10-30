@@ -1,0 +1,43 @@
+{
+  "common": {
+    "start": "Comenzar a Editar",
+    "download": "Descargar PDF",
+    "upload": "Subir PDF",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "save": "Guardar"
+  },
+  "adModal": {
+    "title": "Editor PDF Gratis",
+    "message": "No te cobramos nada. Para mantener esto sostenible, mostramos anuncios breves.",
+    "closeMessage": "Este anuncio se cerrará automáticamente en {{seconds}} segundos.",
+    "skip": "Saltar Anuncio"
+  },
+  "editor": {
+    "title": "Editor PDF",
+    "uploadPrompt": "Arrastra y suelta un archivo PDF aquí, o haz clic para buscar",
+    "uploading": "Subiendo...",
+    "processing": "Procesando PDF...",
+    "error": "Error al procesar PDF",
+    "pageOf": "Página {{current}} de {{total}}"
+  },
+  "toolbar": {
+    "select": "Seleccionar",
+    "text": "Texto",
+    "draw": "Dibujar",
+    "highlight": "Resaltar",
+    "signature": "Firma",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "reset": "Restablecer",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar"
+  },
+  "about": {
+    "title": "Acerca de Editor PDF Gratis",
+    "description": "Un editor PDF completamente gratuito para todos. Nuestro servicio se mantiene con anuncios breves que aparecen antes de comenzar a editar.",
+    "privacy": "No almacenamos tus archivos, te rastreamos o requerimos registro.",
+    "sustainable": "Para mantener este servicio gratuito para siempre, mostramos anuncios breves que se cierran automáticamente."
+  }
+}
+

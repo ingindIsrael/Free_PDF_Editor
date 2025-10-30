@@ -1,0 +1,43 @@
+{
+  "common": {
+    "start": "Start Editing",
+    "download": "Download PDF",
+    "upload": "Upload PDF",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save"
+  },
+  "adModal": {
+    "title": "Free PDF Editor",
+    "message": "We're not charging you anything. To keep this sustainable, we display brief ads.",
+    "closeMessage": "This ad will close automatically in {{seconds}} seconds.",
+    "skip": "Skip Ad"
+  },
+  "editor": {
+    "title": "PDF Editor",
+    "uploadPrompt": "Drag and drop a PDF file here, or click to browse",
+    "uploading": "Uploading...",
+    "processing": "Processing PDF...",
+    "error": "Error processing PDF",
+    "pageOf": "Page {{current}} of {{total}}"
+  },
+  "toolbar": {
+    "select": "Select",
+    "text": "Text",
+    "draw": "Draw",
+    "highlight": "Highlight",
+    "signature": "Signature",
+    "undo": "Undo",
+    "redo": "Redo",
+    "reset": "Reset",
+    "zoomIn": "Zoom In",
+    "zoomOut": "Zoom Out"
+  },
+  "about": {
+    "title": "About Free PDF Editor",
+    "description": "A completely free PDF editor for everyone. Our service is sustained by brief advertisements that appear before you start editing.",
+    "privacy": "We don't store your files, track you, or require any registration.",
+    "sustainable": "To keep this service free forever, we show brief ads that close automatically."
+  }
+}
+

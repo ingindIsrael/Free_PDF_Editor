@@ -1,0 +1,43 @@
+{
+  "common": {
+    "start": "Commencer à Éditer",
+    "download": "Télécharger PDF",
+    "upload": "Téléverser PDF",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "save": "Enregistrer"
+  },
+  "adModal": {
+    "title": "Éditeur PDF Gratuit",
+    "message": "Nous ne vous facturons rien. Pour rester durable, nous affichons de brefs publicités.",
+    "closeMessage": "Cette publicité se fermera automatiquement dans {{seconds}} secondes.",
+    "skip": "Passer la Publicité"
+  },
+  "editor": {
+    "title": "Éditeur PDF",
+    "uploadPrompt": "Glissez-déposez un fichier PDF ici, ou cliquez pour parcourir",
+    "uploading": "Téléversement...",
+    "processing": "Traitement du PDF...",
+    "error": "Erreur lors du traitement du PDF",
+    "pageOf": "Page {{current}} sur {{total}}"
+  },
+  "toolbar": {
+    "select": "Sélectionner",
+    "text": "Texte",
+    "draw": "Dessiner",
+    "highlight": "Surligner",
+    "signature": "Signature",
+    "undo": "Annuler",
+    "redo": "Refaire",
+    "reset": "Réinitialiser",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer"
+  },
+  "about": {
+    "title": "À propos de l'Éditeur PDF Gratuit",
+    "description": "Un éditeur PDF complètement gratuit pour tous. Notre service est maintenu par de courtes publicités qui apparaissent avant de commencer à éditer.",
+    "privacy": "Nous ne stockons pas vos fichiers, vous suivons ou exigeons une inscription.",
+    "sustainable": "Pour garder ce service gratuit pour toujours, nous affichons de courtes publicités qui se ferment automatiquement."
+  }
+}
+
