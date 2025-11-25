@@ -17,17 +17,19 @@ export const logger = winston.createLogger({
   ],
 });
 
-if (process.env.NODE_ENV !== 'production') {
-  logger.add(
-    new winston.transports.File({
-      filename: 'error.log',
-      level: 'error',
-    })
-  );
-  logger.add(
-    new winston.transports.File({
-      filename: 'combined.log',
-    })
-  );
-}
+// DISABLED: File-based logging to ensure no customer data is written to disk
+// All logging is console-only for privacy compliance
+// if (process.env.NODE_ENV !== 'production') {
+//   logger.add(
+//     new winston.transports.File({
+//       filename: 'error.log',
+//       level: 'error',
+//     })
+//   );
+//   logger.add(
+//     new winston.transports.File({
+//       filename: 'combined.log',
+//     })
+//   );
+// }
 

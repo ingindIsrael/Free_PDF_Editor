@@ -1,8 +1,9 @@
 import { PDFDocument, rgb } from 'pdf-lib';
 import { logger } from '../utils/logger';
-import fs from 'fs/promises';
-import path from 'path';
-import crypto from 'crypto';
+// DISABLED: File system imports - not needed since we use memory-only processing
+// import fs from 'fs/promises';
+// import path from 'path';
+// import crypto from 'crypto';
 
 export interface PDFAnnotation {
   id: string;
@@ -18,20 +19,23 @@ export interface PDFAnnotation {
 }
 
 export class PDFService {
-  private tempDir: string;
+  // DISABLED: Temp directory not used - all files processed in memory only
+  // private tempDir: string;
 
   constructor() {
-    this.tempDir = path.join(process.cwd(), 'temp');
-    this.ensureTempDir();
+    // DISABLED: No file storage - all processing happens in memory
+    // this.tempDir = path.join(process.cwd(), 'temp');
+    // this.ensureTempDir();
   }
 
-  private async ensureTempDir() {
-    try {
-      await fs.mkdir(this.tempDir, { recursive: true });
-    } catch (error) {
-      logger.error(`Error creating temp directory: ${error}`);
-    }
-  }
+  // DISABLED: Temp directory creation - not needed since we use memory storage only
+  // private async ensureTempDir() {
+  //   try {
+  //     await fs.mkdir(this.tempDir, { recursive: true });
+  //   } catch (error) {
+  //     logger.error(`Error creating temp directory: ${error}`);
+  //   }
+  // }
 
   private parseColor(colorString: string): { r: number; g: number; b: number } {
     // Parse hex color (#RRGGBB or #RGB)
@@ -220,17 +224,20 @@ export class PDFService {
     }
   }
 
-  generateTempFilePath(): string {
-    const filename = crypto.randomBytes(16).toString('hex');
-    return path.join(this.tempDir, `temp_${filename}.pdf`);
-  }
+  // DISABLED: Temp file methods - not used since all processing is in-memory
+  // These methods are kept for potential future use but currently disabled
+  // to ensure no customer PDF data is ever written to disk
+  // generateTempFilePath(): string {
+  //   const filename = crypto.randomBytes(16).toString('hex');
+  //   return path.join(this.tempDir, `temp_${filename}.pdf`);
+  // }
 
-  async cleanupTempFile(filepath: string): Promise<void> {
-    try {
-      await fs.unlink(filepath);
-    } catch (error) {
-      logger.error(`Error cleaning up temp file: ${error}`);
-    }
-  }
+  // async cleanupTempFile(filepath: string): Promise<void> {
+  //   try {
+  //     await fs.unlink(filepath);
+  //   } catch (error) {
+  //     logger.error(`Error cleaning up temp file: ${error}`);
+  //   }
+  // }
 }
 
