@@ -75,6 +75,62 @@ export function getViewportTransform(viewport: any): number[] {
 }
 
 /**
+ * Apply a 2D affine transform matrix to a point
+ * Transform matrix: [a, b, c, d, e, f]
+ * Represents: x' = a*x + c*y + e, y' = b*x + d*y + f
+ */
+export function applyTransform(
+  x: number,
+  y: number,
+  transform: number[]
+): { x: number; y: number } {
+  const [a, b, c, d, e, f] = transform;
+  return {
+    x: a * x + c * y + e,
+    y: b * x + d * y + f,
+  };
+}
+
+/**
+ * Combine two 2D affine transform matrices
+ * Result = transform1 * transform2
+ */
+export function combineTransforms(
+  transform1: number[],
+  transform2: number[]
+): number[] {
+  const [a1, b1, c1, d1, e1, f1] = transform1;
+  const [a2, b2, c2, d2, e2, f2] = transform2;
+  
+  // Matrix multiplication for 2x3 transforms
+  return [
+    a1 * a2 + c1 * b2,  // a
+    b1 * a2 + d1 * b2,  // b
+    a1 * c2 + c1 * d2,  // c
+    b1 * c2 + d1 * d2,  // d
+    a1 * e2 + c1 * f2 + e1,  // e
+    b1 * e2 + d1 * f2 + f1,  // f
+  ];
+}
+
+/**
+ * Convert PDF.js text item coordinates to CSS pixel coordinates
+ * Applies both the text item transform and viewport transform
+ */
+export function textItemToCss(
+  textItemTransform: number[],
+  viewport: any
+): { xCss: number; yCss: number } {
+  // Text item transform is in PDF coordinate space
+  // Extract position from transform (e, f components)
+  const itemX = textItemTransform[4];
+  const itemY = textItemTransform[5];
+  
+  // Apply viewport transform to convert PDF points to CSS pixels
+  return pdfPointToCss(itemX, itemY, viewport);
+}
+
+/**
  * Check if a point is within annotation bounds
  */
 export function isPointInBounds(

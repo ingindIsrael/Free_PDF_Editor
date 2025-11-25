@@ -22,6 +22,9 @@ interface PDFStore {
     future: PDFAnnotation[][];
   };
   pageInfo: Map<number, PageInfo>;
+  // Selection state
+  selectedAnnotationIds: string[];
+  // Actions
   setPageInfo: (page: number, info: PageInfo) => void;
   getPageInfo: (page: number) => PageInfo | null;
   addAnnotation: (annotation: PDFAnnotation, normalized?: boolean) => void;
@@ -31,6 +34,12 @@ interface PDFStore {
   setZoom: (zoom: number) => void;
   setTool: (tool: 'text' | 'draw' | 'highlight' | 'signature' | 'select') => void;
   setColor: (color: string) => void;
+  // Selection actions
+  selectAnnotation: (id: string, multiSelect?: boolean) => void;
+  deselectAnnotation: (id: string) => void;
+  clearSelection: () => void;
+  toggleSelection: (id: string) => void;
+  getSelectedAnnotations: () => PDFAnnotation[];
   undo: () => void;
   redo: () => void;
   reset: () => void;
@@ -48,6 +57,7 @@ export const usePDFStore = create<PDFStore>((set, get) => ({
     future: [],
   },
   pageInfo: new Map<number, PageInfo>(),
+  selectedAnnotationIds: [],
 
   setPageInfo: (page, info) => set((state) => {
     const newPageInfo = new Map(state.pageInfo);
@@ -121,6 +131,49 @@ export const usePDFStore = create<PDFStore>((set, get) => ({
 
   setColor: (color) => set({ color }),
 
+  // Selection actions
+  selectAnnotation: (id, multiSelect = false) => set((state) => {
+    if (multiSelect) {
+      // Add to selection if not already selected
+      if (state.selectedAnnotationIds.includes(id)) {
+        return state; // Already selected
+      }
+      return {
+        selectedAnnotationIds: [...state.selectedAnnotationIds, id],
+      };
+    } else {
+      // Single select - replace selection
+      return {
+        selectedAnnotationIds: [id],
+      };
+    }
+  }),
+
+  deselectAnnotation: (id) => set((state) => ({
+    selectedAnnotationIds: state.selectedAnnotationIds.filter((selectedId) => selectedId !== id),
+  })),
+
+  clearSelection: () => set({ selectedAnnotationIds: [] }),
+
+  toggleSelection: (id) => set((state) => {
+    if (state.selectedAnnotationIds.includes(id)) {
+      return {
+        selectedAnnotationIds: state.selectedAnnotationIds.filter((selectedId) => selectedId !== id),
+      };
+    } else {
+      return {
+        selectedAnnotationIds: [...state.selectedAnnotationIds, id],
+      };
+    }
+  }),
+
+  getSelectedAnnotations: () => {
+    const state = get();
+    return state.annotations.filter((ann) =>
+      state.selectedAnnotationIds.includes(ann.id)
+    );
+  },
+
   undo: () => set((state) => {
     if (state.history.past.length === 0) return state;
     const previous = state.history.past[state.history.past.length - 1];
@@ -150,6 +203,7 @@ export const usePDFStore = create<PDFStore>((set, get) => ({
   reset: () => set({
     annotations: [],
     history: { past: [], future: [] },
+    selectedAnnotationIds: [],
   }),
 
   clearAnnotations: () => set({ annotations: [] }),

@@ -6,6 +6,9 @@ import { usePDFStore } from '../store';
 import { useTranslation } from 'react-i18next';
 import type { PDFAnnotation } from '../types';
 import { cssToPdfPoint, pdfPointToCss } from '../utils/coordinateUtils';
+import { findAnnotationAtPoint } from '../utils/annotationUtils';
+import SelectionOverlay from './SelectionOverlay';
+import TextLayer from './TextLayer';
 
 // Configure pdf.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
@@ -25,8 +28,61 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ file }) => {
   const [currentPath, setCurrentPath] = useState<number[][]>([]);
   const [viewDimensions, setViewDimensions] = useState({ width: 0, height: 0 });
   const [currentViewport, setCurrentViewport] = useState<any>(null);
+  const [currentPageObject, setCurrentPageObject] = useState<any>(null); // PDF.js page object for text layer
   
-  const { currentPage, zoom, annotations, tool, color, addAnnotation, removeAnnotation, setPageInfo, getPageInfo } = usePDFStore();
+  const {
+    currentPage,
+    zoom,
+    annotations,
+    tool,
+    color,
+    selectedAnnotationIds,
+    addAnnotation,
+    removeAnnotation,
+    setPageInfo,
+    getPageInfo,
+    selectAnnotation,
+    clearSelection,
+    getSelectedAnnotations,
+  } = usePDFStore();
+
+  // Clear selection when changing pages if selected annotations are not on current page
+  useEffect(() => {
+    const selectedAnnotations = getSelectedAnnotations();
+    const hasAnnotationsOnCurrentPage = selectedAnnotations.some(
+      (ann) => ann.pageNumber === currentPage
+    );
+    // Only clear if no selected annotations are on the current page
+    if (selectedAnnotations.length > 0 && !hasAnnotationsOnCurrentPage) {
+      clearSelection();
+    }
+  }, [currentPage, getSelectedAnnotations, clearSelection]);
+
+  // Handle keyboard shortcuts for selection
+  useEffect(() => {
+    if (tool !== 'select') return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Delete or Backspace to remove selected annotations
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedAnnotationIds.length > 0) {
+        e.preventDefault();
+        selectedAnnotationIds.forEach((id) => {
+          removeAnnotation(id);
+        });
+        clearSelection();
+      }
+      // Escape to clear selection
+      if (e.key === 'Escape' && selectedAnnotationIds.length > 0) {
+        e.preventDefault();
+        clearSelection();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [tool, selectedAnnotationIds, removeAnnotation, clearSelection]);
 
   useEffect(() => {
     if (!file) return;
@@ -41,6 +97,9 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ file }) => {
           const page = await pdf.getPage(currentPage);
           const viewport = page.getViewport({ scale: zoom });
           const baseViewport = page.getViewport({ scale: 1.0 });
+
+          // Store page object for text layer
+          setCurrentPageObject(page);
 
           const canvas = canvasRef.current;
           if (canvas) {
@@ -236,51 +295,44 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ file }) => {
     const pos = getCanvasCoordinates(e);
     const pageInfo = getPageInfo(currentPage);
     
-    // For select tool, check if clicking on an annotation to delete
+    // For select tool, handle selection
     if (tool === 'select') {
-      // Convert CSS to PDF to check against annotation coordinates
       if (!currentViewport) return;
       
-      const clickedAnnotation = annotations
-        .filter(ann => ann.pageNumber === currentPage)
-        .find(ann => {
-          // Convert annotation PDF coords to CSS for hit testing
-          const { xCss: x1, yCss: y1 } = pdfPointToCss(ann.x, ann.y, currentViewport);
-          
-          if (ann.type === 'text') {
-            // Simple bounding box check for text
-            const textWidth = (ann.content?.length || 0) * 10;
-            return pos.x >= x1 - 10 && pos.x <= x1 + textWidth &&
-                   pos.y >= y1 - 25 && pos.y <= y1 + 5;
-          } else if (ann.type === 'highlight' && ann.width && ann.height) {
-            const { xCss: x2, yCss: y2 } = pdfPointToCss(
-              ann.x + ann.width,
-              ann.y + ann.height,
-              currentViewport
-            );
-            const minX = Math.min(x1, x2);
-            const maxX = Math.max(x1, x2);
-            const minY = Math.min(y1, y2);
-            const maxY = Math.max(y1, y2);
-            return pos.x >= minX && pos.x <= maxX && pos.y >= minY && pos.y <= maxY;
-          } else if (ann.type === 'signature' && ann.width && ann.height) {
-            const { xCss: x2, yCss: y2 } = pdfPointToCss(
-              ann.x + ann.width,
-              ann.y + ann.height,
-              currentViewport
-            );
-            const minX = Math.min(x1, x2);
-            const maxX = Math.max(x1, x2);
-            const minY = Math.min(y1, y2);
-            const maxY = Math.max(y1, y2);
-            return pos.x >= minX && pos.x <= maxX && pos.y >= minY && pos.y <= maxY;
-          }
-          return false;
-        });
+      // Find annotation at click position
+      const pageAnnotations = annotations.filter(
+        (ann) => ann.pageNumber === currentPage
+      );
+      const clickedAnnotation = findAnnotationAtPoint(
+        pos.x,
+        pos.y,
+        pageAnnotations,
+        currentViewport
+      );
       
       if (clickedAnnotation) {
-        if (window.confirm('Delete this annotation?')) {
-          removeAnnotation(clickedAnnotation.id);
+        // Check if modifier keys are pressed for multi-select
+        const isMultiSelect = e.shiftKey || e.metaKey || e.ctrlKey;
+        
+        if (isMultiSelect) {
+          // Toggle selection
+          if (selectedAnnotationIds.includes(clickedAnnotation.id)) {
+            usePDFStore.getState().deselectAnnotation(clickedAnnotation.id);
+          } else {
+            selectAnnotation(clickedAnnotation.id, true);
+          }
+        } else {
+          // Single select - clear others and select this one
+          if (!selectedAnnotationIds.includes(clickedAnnotation.id)) {
+            clearSelection();
+            selectAnnotation(clickedAnnotation.id);
+          }
+          // If already selected, don't clear selection (allows drag to start)
+        }
+      } else {
+        // Clicked empty space - clear selection if no modifier keys
+        if (!e.shiftKey && !e.metaKey && !e.ctrlKey) {
+          clearSelection();
         }
       }
       return;
@@ -476,26 +528,106 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ file }) => {
 
       {/* PDF Canvas with Overlay */}
       <div className="flex-1 overflow-auto p-4" ref={containerRef}>
-        <div className="flex justify-center relative inline-block">
-          <canvas
-            ref={canvasRef}
-            className="bg-white shadow-lg rounded"
-          />
-          <canvas
-            ref={overlayRef}
-            className="absolute top-0 left-0"
-            style={{ 
-              pointerEvents: 'auto',
-              cursor: tool === 'text' ? 'text' : 
-                      tool === 'select' ? 'pointer' : 
-                      tool === 'highlight' ? 'crosshair' : 
-                      tool === 'draw' ? 'crosshair' : 
-                      tool === 'signature' ? 'default' : 'default'
-            }}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-          />
+        <div className="flex justify-center">
+          {/* Canvas and text layer wrapper - ensures they align */}
+          <div className="relative inline-block">
+            <canvas
+              ref={canvasRef}
+              className="bg-white shadow-lg rounded"
+            />
+            {/* Annotation Click Detector - Uses pointerEvents: 'none' to allow text selection */}
+            {/* Annotation clicks are handled in the text layer's event handler */}
+            {tool === 'select' && currentViewport && (
+              <div
+                className="absolute top-0 left-0"
+                style={{
+                  width: currentViewport.width + 'px',
+                  height: currentViewport.height + 'px',
+                  zIndex: 11, // Above text layer (10) but transparent to events
+                  pointerEvents: 'none', // Allows events to pass through to text layer
+                  cursor: 'default',
+                }}
+              />
+            )}
+            {/* Text Layer - Enabled for text selection */}
+            {currentPageObject && currentViewport && (
+              <TextLayer
+                page={currentPageObject}
+                viewport={currentViewport}
+                disabled={tool !== 'select'}
+                onMouseDown={(e) => {
+                  // Check for annotations first before allowing text selection
+                  if (tool !== 'select' || !currentViewport) return;
+                  
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = e.clientX - rect.left;
+                  const y = e.clientY - rect.top;
+                  
+                  const pageAnnotations = annotations.filter(
+                    (ann) => ann.pageNumber === currentPage
+                  );
+                  
+                  const clickedAnnotation = findAnnotationAtPoint(
+                    x,
+                    y,
+                    pageAnnotations,
+                    currentViewport
+                  );
+                  
+                  if (clickedAnnotation) {
+                    // Found annotation - prevent text selection and handle annotation selection
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const isMultiSelect = e.shiftKey || e.metaKey || e.ctrlKey;
+                    if (isMultiSelect) {
+                      if (selectedAnnotationIds.includes(clickedAnnotation.id)) {
+                        usePDFStore.getState().deselectAnnotation(clickedAnnotation.id);
+                      } else {
+                        selectAnnotation(clickedAnnotation.id, true);
+                      }
+                    } else {
+                      if (!selectedAnnotationIds.includes(clickedAnnotation.id)) {
+                        clearSelection();
+                        selectAnnotation(clickedAnnotation.id);
+                      }
+                    }
+                  } else {
+                    // No annotation - allow text selection
+                    // Don't prevent default - let browser handle text selection
+                    if (!e.shiftKey && !e.metaKey && !e.ctrlKey) {
+                      clearSelection();
+                    }
+                  }
+                }}
+              />
+            )}
+            {/* Annotation canvas - for rendering annotations */}
+            <canvas
+              ref={overlayRef}
+              className="absolute top-0 left-0"
+              style={{ 
+                pointerEvents: 'none', // Never capture events - text layer handles it
+                zIndex: 2, // Below text layer
+                cursor: tool === 'text' ? 'text' : 
+                        tool === 'select' ? 'default' : 
+                        tool === 'highlight' ? 'crosshair' : 
+                        tool === 'draw' ? 'crosshair' : 
+                        tool === 'signature' ? 'default' : 'default'
+              }}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+            />
+            {/* Selection Overlay */}
+            {currentViewport && tool === 'select' && (
+              <SelectionOverlay
+                selectedAnnotations={getSelectedAnnotations()}
+                viewport={currentViewport}
+                currentPage={currentPage}
+              />
+            )}
+          </div>
         </div>
       </div>
     </div>
